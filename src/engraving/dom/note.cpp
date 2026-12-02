@@ -2741,8 +2741,11 @@ int Note::customizeVelocity(int velo) const
 {
     if (m_veloType == VeloType::OFFSET_VAL) {
         velo = velo + (velo * userVelocity()) / 100;
-    } else if (m_veloType == VeloType::USER_VAL) {
-        velo = userVelocity();
+    } else if (m_veloType == VeloType::USER_VAL
+               && userVelocity() != 0) {
+        // LEF: Interpret user velocity as a relative multiplier,
+        // centered on 64, preserving dynamics and hairpins.
+        velo = (velo * userVelocity() + 32) / 64;
     }
     return std::clamp(velo, 1, 127);
 }
