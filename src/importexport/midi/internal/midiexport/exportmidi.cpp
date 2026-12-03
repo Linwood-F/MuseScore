@@ -38,6 +38,9 @@
 #include "engraving/compat/midi/event.h"
 #include "engraving/compat/midi/compatmidirender.h"
 
+#include <string>
+#include "engraving/dom/measure.h"
+
 #include "log.h"
 
 using namespace mu::engraving;
@@ -75,6 +78,32 @@ void ExportMidi::writeHeader(const CompatMidiRendererInternal::Context& context)
         track1.insert(0, ev);
 
         ++staffIdx;
+    }
+
+    //--------------------------------------------
+    //    write measure markers for MusicalPi
+    //--------------------------------------------
+
+    for (const RepeatSegment* rs : m_score->repeatList()) {
+        const int tickOffset = rs->utick - rs->tick;
+
+        for (const Measure* measure : rs->measureList()) {
+            const int measureNo = measure->no() + 1;
+            const std::string text =
+                "Measure " + std::to_string(measureNo);
+
+            std::vector<unsigned char> data(text.begin(), text.end());
+            data.push_back(0);
+
+            MidiEvent ev;
+            ev.setType(ME_META);
+            ev.setMetaType(META_MARKER);
+            ev.setLen(static_cast<int>(data.size()));
+            ev.setEData(std::move(data));
+
+            const int tick = measure->tick().ticks() + tickOffset;
+            track.insert(CompatMidiRender::tick(context, tick), ev);
+        }
     }
 
     //--------------------------------------------
